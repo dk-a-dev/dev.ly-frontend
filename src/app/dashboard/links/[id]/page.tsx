@@ -6,6 +6,7 @@ import { analyticsService } from '@/services/analyticsService';
 import { urlService } from '@/services/urlService';
 import { useAuth } from '@/context/AuthContext';
 import { SHORT_LINK_BASE_URL } from '@/lib/config';
+import WorldMap from '@/components/analytics/WorldMap';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   PieChart, Pie, Cell, Legend,
@@ -13,16 +14,19 @@ import {
 } from 'recharts';
 import {
   ArrowLeft, ExternalLink, Globe, Smartphone, Monitor, Copy,
-  MousePointerClick, Users, TrendingUp,
+  MousePointerClick, Users, TrendingUp, Tag, Share2, Radio, Megaphone,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
+interface UtmEntry { name: string; count: string }
+
 interface UrlStats {
-  summary: { total_clicks: string; unique_visitors: string };
+  summary: { total_clicks: string; unique_visitors: string; unique_clicks: string };
   timeSeries: { time_bucket: string; count: string }[];
   geo: { country: string; count: string }[];
   devices: { device_type: string; count: string }[];
   os: { os: string; count: string }[];
+  utm: { sources: UtmEntry[]; mediums: UtmEntry[]; campaigns: UtmEntry[] };
 }
 
 interface UrlInfo {
@@ -291,25 +295,89 @@ export default function LinkAnalyticsPage() {
         </div>
       </div>
 
-      {/* Geographic Data */}
+      {/* Geographic Distribution — World Map */}
       <div className="bg-theme-background p-6 rounded-xl border border-theme-bubble2">
         <h2 className="text-lg font-semibold text-theme-foreground mb-4 flex items-center gap-2">
           <Globe size={18} />
           Geographic Distribution
         </h2>
         {geoData.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {geoData.map((g, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-theme-bubble1/50 border border-theme-bubble2">
-                <span className="text-theme-foreground font-medium">{g.country}</span>
-                <span className="text-sm font-bold text-theme-primary">{g.count}</span>
-              </div>
-            ))}
+          <div>
+            <WorldMap data={geoData} />
+            {/* Country list below map */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mt-4 pt-4 border-t border-theme-bubble2">
+              {geoData.map((g, i) => (
+                <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-theme-bubble1/30">
+                  <span className="text-theme-foreground text-sm">{g.country}</span>
+                  <span className="text-xs font-bold text-theme-primary">{g.count}</span>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <p className="text-center text-theme-secondary py-8">No geographic data</p>
         )}
       </div>
+
+      {/* UTM Campaign Tracking */}
+      {stats.utm && (stats.utm.sources.length > 0 || stats.utm.mediums.length > 0 || stats.utm.campaigns.length > 0) && (
+        <div className="bg-theme-background p-6 rounded-xl border border-theme-bubble2">
+          <h2 className="text-lg font-semibold text-theme-foreground mb-4 flex items-center gap-2">
+            <Tag size={18} />
+            UTM Campaign Tracking
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Sources */}
+            <div>
+              <h3 className="text-sm font-medium text-theme-secondary mb-3 uppercase tracking-wide flex items-center gap-1.5"><Share2 size={14} /> Sources</h3>
+              {stats.utm.sources.length > 0 ? (
+                <div className="space-y-2">
+                  {stats.utm.sources.map((s, i) => (
+                    <div key={i} className="flex items-center justify-between p-2.5 rounded-lg bg-theme-bubble1/50 border border-theme-bubble2">
+                      <span className="text-theme-foreground text-sm font-medium">{s.name}</span>
+                      <span className="text-xs font-bold text-theme-primary bg-theme-bubble1 px-2 py-1 rounded-full">{s.count}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-theme-secondary">No source data</p>
+              )}
+            </div>
+            {/* Mediums */}
+            <div>
+              <h3 className="text-sm font-medium text-theme-secondary mb-3 uppercase tracking-wide flex items-center gap-1.5"><Radio size={14} /> Mediums</h3>
+              {stats.utm.mediums.length > 0 ? (
+                <div className="space-y-2">
+                  {stats.utm.mediums.map((m, i) => (
+                    <div key={i} className="flex items-center justify-between p-2.5 rounded-lg bg-theme-bubble1/50 border border-theme-bubble2">
+                      <span className="text-theme-foreground text-sm font-medium">{m.name}</span>
+                      <span className="text-xs font-bold text-theme-primary bg-theme-bubble1 px-2 py-1 rounded-full">{m.count}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-theme-secondary">No medium data</p>
+              )}
+            </div>
+            {/* Campaigns */}
+            <div>
+              <h3 className="text-sm font-medium text-theme-secondary mb-3 uppercase tracking-wide flex items-center gap-1.5"><Megaphone size={14} /> Campaigns</h3>
+              {stats.utm.campaigns.length > 0 ? (
+                <div className="space-y-2">
+                  {stats.utm.campaigns.map((c, i) => (
+                    <div key={i} className="flex items-center justify-between p-2.5 rounded-lg bg-theme-bubble1/50 border border-theme-bubble2">
+                      <span className="text-theme-foreground text-sm font-medium">{c.name}</span>
+                      <span className="text-xs font-bold text-theme-primary bg-theme-bubble1 px-2 py-1 rounded-full">{c.count}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-theme-secondary">No campaign data</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
